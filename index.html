@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fcfcfa">
+  <meta name="description" content="Pratik Jayarao, Senior Applied Scientist at the Institute of Foundation Models. Research in large-scale language model training, reinforcement learning, and evaluation.">
+  <title>Pratik Jayarao</title>
+  <link rel="icon" href="pratik-avatar.png">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Instrument+Serif&amp;display=swap">
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #fcfcfa;
+      --ink: #202326;
+      --muted: #53595e;
+      --rule: #d6d8d9;
+      --blue: #373da0;
+      --serif: 'Instrument Serif', Georgia, serif;
+      --sans: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-padding-top: 1.5rem; }
+    body { margin: 0; color: var(--ink); background: var(--paper); font: 1rem/1.55 var(--sans); }
+    a { color: var(--blue); text-decoration-thickness: 1px; text-underline-offset: .24em; }
+    a:hover { text-decoration-thickness: 2px; }
+    a:focus-visible { outline: 2px solid var(--blue); outline-offset: 5px; }
+    h1, h2, h3, p { margin: 0; }
+    .wrap { width: min(66rem, calc(100% - 6rem)); margin-inline: auto; }
+    .skip { position: fixed; inset: .75rem auto auto .75rem; z-index: 2; background: white; padding: .6rem; transform: translateY(-170%); }
+    .skip:focus { transform: none; }
+    .masthead { min-height: 5rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem; border-bottom: 1px solid var(--rule); }
+    .identity, nav { display: flex; align-items: center; }
+    .identity { gap: .62rem; color: var(--ink); font-weight: 600; text-decoration: none; }
+    .identity img { width: 2rem; height: 2rem; border-radius: 50%; }
+    nav { gap: clamp(1rem, 3vw, 2.25rem); }
+    nav a, .identity { font-size: .9375rem; }
+    nav a { color: var(--muted); text-decoration: none; padding-block: .6rem; }
+    nav a:hover, .identity:hover { color: var(--blue); text-decoration: underline; }
+    .hero { display: grid; grid-template-columns: minmax(0, 1.68fr) minmax(15rem, .82fr); gap: clamp(2rem, 8vw, 6.5rem); align-items: center; padding: clamp(3rem, 6.5vw, 6rem) 0; }
+    h1, h2, h3 { font-family: var(--serif); font-weight: 400; }
+    h1 { font-size: clamp(3.9rem, 6.8vw, 6.3rem); line-height: 1.02; letter-spacing: -.03em; word-spacing: .035em; }
+    .role { margin-top: .8rem; font-size: clamp(1.12rem, 2vw, 1.32rem); letter-spacing: -.025em; }
+    .institute-logo { width: 1.4em; height: 1.4em; border-radius: .2rem; vertical-align: -.32em; }
+    .intro { max-width: 36rem; color: var(--muted); font-size: 1.1rem; line-height: 1.65; margin-top: 1.45rem; }
+    .intro p + p { margin-top: .7rem; }
+    .links { display: flex; flex-wrap: wrap; gap: 1.5rem; margin-top: 1.45rem; font-size: .9625rem; font-weight: 500; }
+    .portrait { display: block; width: 100%; max-width: 18rem; height: auto; justify-self: end; border-radius: .5rem; }
+    .note { font-size: .875rem; }
+    section { border-top: 1px solid var(--rule); }
+    .section-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .6rem 1.2rem; margin: 2.35rem 0 1.15rem; }
+    h2 { font-size: clamp(2.1rem, 3.7vw, 3.2rem); line-height: 1.15; letter-spacing: -.03em; }
+    .papers { margin: 0; padding: 0; list-style: none; }
+    .entry { padding: 1.45rem 0 1.6rem; }
+    .entry + .entry { border-top: 1px solid var(--rule); }
+    h3 { font-size: clamp(1.55rem, 2.45vw, 2.05rem); line-height: 1.16; letter-spacing: -.016em; }
+    h3 a { color: var(--ink); text-decoration: none; }
+    h3 a:hover, h3 a:focus-visible { text-decoration: underline; color: var(--blue); }
+    .authors { font-size: .9rem; color: var(--muted); line-height: 1.6; margin-top: .48rem; }
+    .authors b { font-weight: 600; color: var(--ink); }
+    .summary { max-width: 51rem; margin-top: .55rem; }
+    .venue { margin-bottom: .38rem; color: var(--blue); font-size: .875rem; font-weight: 600; }
+    #patents { margin-top: 1.5rem; }
+    .patent { max-width: 55rem; padding: .55rem 0 2.5rem; }
+    .grants { list-style: none; padding: 0; margin: .8rem 0 0; font-size: .925rem; }
+    .grants li + li { margin-top: .35rem; }
+    .experience h3, .schools h3 { margin-bottom: .7rem; }
+    .experience p + p { margin-top: .7rem; }
+    .experience p + h3 { margin-top: 1.4rem; }
+    .history { display: grid; grid-template-columns: 1.65fr 1fr; column-gap: 4.5rem; padding: .55rem 0 3.3rem; }
+    .history p { color: var(--muted); }
+    .contribution { border-top: 1px solid var(--rule); padding: 1.15rem 0 .7rem; color: var(--muted); }
+    .school p { margin-top: .7rem; }
+    .school + .school { margin-top: 1rem; }
+    .school strong { display: block; font-weight: 600; }
+    .school span { font-size: .925rem; color: var(--muted); }
+    footer { display: flex; justify-content: space-between; gap: 1rem; color: var(--muted); border-top: 1px solid var(--rule); padding: 1.3rem 0 2rem; }
+    @media (max-width: 50rem) {
+      .wrap { width: min(100% - 3rem, 44rem); }
+      .hero { gap: 2rem; grid-template-columns: minmax(0, 1.4fr) minmax(12rem, .85fr); }
+      .history { column-gap: 2rem; }
+    }
+    @media (max-width: 38rem) {
+      .wrap { width: calc(100% - 2.5rem); }
+      .masthead { min-height: 4rem; }
+      .identity { gap: .4rem; }
+      nav { gap: .85rem; }
+      nav a, .identity { font-size: .875rem; }
+      .hero { grid-template-columns: minmax(0, 1fr) clamp(4.5rem, 20vw, 6.5rem); gap: 0 .9rem; padding: 2.4rem 0 2rem; }
+      .bio { display: contents; }
+      .bio h1 { grid-column: 1; grid-row: 1; font-size: clamp(3rem, 13vw, 4.5rem); }
+      .bio .role, .bio .intro, .bio .links { grid-column: 1 / -1; }
+      .portrait { grid-column: 2; grid-row: 1; }
+      .intro { font-size: 1.04rem; }
+      .section-head { margin: 1.6rem 0 .45rem; }
+      .entry { padding: 1.2rem 0; }
+      .history { display: block; padding-bottom: 2.25rem; }
+      .schools { margin-top: 1.25rem; }
+    }
+    @media (max-width: 26rem) {
+      .identity span { display: none; }
+    }
+  </style>
+</head>
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="wrap masthead">
+    <a class="identity" href="#top" aria-label="Pratik Jayarao, home"><img src="pratik-avatar.png" alt=""><span>Pratik Jayarao</span></a>
+    <nav aria-label="On this page"><a href="#background">Background</a><a href="#publications">Publications</a><a href="#patents">Patents</a></nav>
+  </header>
+  <main id="main" class="wrap">
+    <div class="hero">
+      <div class="bio">
+        <h1>Pratik Jayarao</h1>
+        <p class="role">Senior Applied Scientist at the <a href="https://ifm.ai/"><img class="institute-logo" src="ifm-logo.png" width="200" height="200" alt="">&nbsp;Institute of Foundation Models</a></p>
+        <div class="intro">
+          <p>I build LLMs with a focus on pre-training, post-training, and evaluation. I hold a master’s in computational data science from Carnegie Mellon University’s School of Computer Science.</p>
+          <p>My work spans large-scale model training, reinforcement learning, and evaluation, and I’m passionate about pushing the frontier of what LLMs can do.</p>
+        </div>
+        <div class="links"><a href="https://scholar.google.com/citations?user=OUw2Rw0AAAAJ&amp;hl=en">Google Scholar</a><a href="https://www.linkedin.com/in/pratik-jayarao">LinkedIn</a></div>
+      </div>
+      <img class="portrait" src="pratik-jayarao.png" alt="Pratik Jayarao" width="800" height="800">
+    </div>
+    <section id="background" aria-labelledby="background-heading">
+      <div class="section-head"><h2 id="background-heading">Background</h2></div>
+      <div class="history">
+        <div class="experience">
+          <h3>Amazon Rufus</h3>
+          <p>I was a Senior Applied Scientist on the founding team behind Rufus, Amazon’s shopping assistant. I led pre-training for SFAI-Nano. To choose the training mixture, I tested how each data source affected downstream tasks. For Rufus-Lite, I designed the pre-training curriculum, then adapted the model to generate follow-up questions using instruction tuning and preference optimization.</p>
+          <p>I led task- and language-specific post-training for Rufus launches across eight languages. Amazon announced the rollouts in the <a href="https://www.aboutamazon.com/news/retail/amazon-rufus">U.S.</a>, the <a href="https://www.aboutamazon.co.uk/news/retail/amazon-rufus-launch-uk-generative-ai-shopping-assistant">UK</a>, <a href="https://www.aboutamazon.eu/news/retail/amazon-announces-the-launch-of-rufus-a-new-generative-ai-powered-conversational-shopping-assistant-in-beta-across-europe">Europe</a>, and <a href="https://www.aboutamazon.in/news/retail/rufus-ai-shopping-assistant-launch-in-india">India</a>.</p>
+          <p>To speed up inference, I trained draft models for speculative decoding and applied the same approach to generating rollouts during reinforcement learning.</p>
+          <h3>Earlier work</h3>
+          <p>As a research intern at Walmart Labs, I adapted DistilBERT to retail language for a voice shopping assistant. Before that, I was a machine learning engineer at Haptik, where I built models for intent detection, entity recognition, and question answering.</p>
+        </div>
+        <div class="schools">
+          <h3>Education</h3>
+          <div class="school">
+            <strong>Carnegie Mellon University</strong>
+            <span>School of Computer Science<br>M.S. in Computational Data Science</span>
+            <p>At CMU, I studied multilingual NLP, neural networks for language processing, and reinforcement learning. My <a href="#morphological-inflection">SIGMORPHON work</a> grew out of that period. We studied how to generate word forms in languages with little training data.</p>
+          </div>
+          <div class="school"><strong>University of Mumbai</strong><span>B.E. in Computer Engineering</span></div>
+        </div>
+      </div>
+    </section>
+    <section id="publications" aria-labelledby="publications-heading">
+      <div class="section-head"><h2 id="publications-heading">Selected publications</h2><a class="note" href="https://scholar.google.com/citations?user=OUw2Rw0AAAAJ&amp;hl=en">Google Scholar profile</a></div>
+      <ul class="papers">
+        <li class="entry">
+          <div>
+            <p class="venue">Accepted to the EACL main conference</p>
+            <h3><a href="https://scholar.google.com/citations?user=OUw2Rw0AAAAJ&amp;hl=en&amp;view_op=view_citation&amp;citation_for_view=OUw2Rw0AAAAJ:WF5omc3nYNoC">Translate-R1: Cost-Aware Translation Tool Use via Reinforcement Learning</a></h3>
+            <p class="authors"><b>Pratik Jayarao</b>, Chaitanya Dwivedi, Himanshu Gupta, Neeraj Varshney, Adithya M Devraj, Meet Vadera, Priyanka Nigam, Bing Yin</p>
+            <p class="summary">We trained a model across 22 languages to decide when to answer directly and when to call a translator.</p>
+          </div>
+        </li>
+        <li class="entry">
+          <div>
+            <h3><a href="https://scholar.google.com/citations?user=OUw2Rw0AAAAJ&amp;hl=en&amp;view_op=view_citation&amp;citation_for_view=OUw2Rw0AAAAJ:eQOLeE2rZwMC">Expert Upcycling: Shifting the Compute-Efficient Frontier of Mixture-of-Experts</a></h3>
+            <p class="authors">Chaitanya Dwivedi, Binxuan Huang, Himanshu Gupta, <b>Pratik Jayarao</b>, Neeraj Varshney, Bing Yin</p>
+            <p class="summary">We expanded a trained model by duplicating its experts, then continued pretraining so the copies could specialize.</p>
+          </div>
+        </li>
+        <li class="entry">
+          <div>
+            <p class="venue">Accepted to the NeurIPS Workshop on Efficient Reasoning</p>
+            <h3><a href="https://scholar.google.com/citations?user=OUw2Rw0AAAAJ&amp;hl=en&amp;view_op=view_citation&amp;citation_for_view=OUw2Rw0AAAAJ:W7OEmFMy1HYC">How Far Can SLMs Go Without “Thinking” in the LLM-as-a-Judge Paradigm?</a></h3>
+            <p class="authors"><b>Pratik Jayarao</b>, Himanshu Gupta, Neeraj Varshney, Chaitanya Dwivedi</p>
+            <p class="summary">On RewardBench, Qwen3 models gained about 10 percentage points in judging accuracy when they reasoned before choosing an answer.</p>
+          </div>
+        </li>
+        <li class="entry">
+          <div>
+            <p class="venue">NeurIPS · Datasets and Benchmarks Track</p>
+            <h3><a href="https://scholar.google.com/citations?user=OUw2Rw0AAAAJ&amp;hl=en&amp;view_op=view_citation&amp;citation_for_view=OUw2Rw0AAAAJ:IjCSPb-OGe4C">Shopping MMLU: A Massive Multi-Task Online Shopping Benchmark for Large Language Models</a></h3>
+            <p class="authors">Yilun Jin, Zheng Li, Chenwei Zhang, Tianyu Cao, Yifan Gao, <b>Pratik Jayarao</b>, et al.</p>
+            <p class="summary">We built 57 tasks to test how well language models understand shopping requests, reason about products, and use product knowledge.</p>
+          </div>
+        </li>
+        <li class="entry">
+          <div>
+            <p class="venue">AAAI Workshop on Reasoning and Learning for Human-Machine Dialogues</p>
+            <h3><a href="https://scholar.google.com/citations?user=OUw2Rw0AAAAJ&amp;hl=en&amp;view_op=view_citation&amp;citation_for_view=OUw2Rw0AAAAJ:9yKSN-GCB0IC">Retraining DistilBERT for a Voice Shopping Assistant by Using Universal Dependencies</a></h3>
+            <p class="authors"><b>Pratik Jayarao</b>, Arpit Sharma</p>
+            <p class="summary">We adapted DistilBERT to retail language and tested whether grammatical dependencies helped a voice assistant recognize shopping requests.</p>
+          </div>
+        </li>
+        <li class="entry" id="morphological-inflection">
+          <div>
+            <p class="venue">SIGMORPHON</p>
+            <h3><a href="https://scholar.google.com/citations?user=OUw2Rw0AAAAJ&amp;hl=en&amp;view_op=view_citation&amp;citation_for_view=OUw2Rw0AAAAJ:u-x6o8ySG0sC">Exploring Neural Architectures And Techniques For Typologically Diverse Morphological Inflection</a></h3>
+            <p class="authors"><b>Pratik Jayarao</b>, Siddhanth Pillay, Pranav Thombre, Aditi Chaudhary</p>
+            <p class="summary">We compared LSTMs and Transformers on generating inflected word forms and studied how training on related languages affected predictions.</p>
+          </div>
+        </li>
+        <li class="entry">
+          <div>
+            <p class="venue">ICON</p>
+            <h3><a href="https://scholar.google.com/citations?user=OUw2Rw0AAAAJ&amp;hl=en&amp;view_op=view_citation&amp;citation_for_view=OUw2Rw0AAAAJ:u5HHmVD_uO8C">Exploring the importance of context and embeddings in neural NER models for task-oriented dialogue systems</a></h3>
+            <p class="authors"><b>Pratik Jayarao</b>, Chirag Jain, Aman Srivastava</p>
+            <p class="summary">We tested whether the previous turn in a conversation helps a model recognize entities in short messages about travel and restaurants.</p>
+          </div>
+        </li>
+        <li class="entry">
+          <div>
+            <p class="venue">IEEE ICEECCOT</p>
+            <h3><a href="https://scholar.google.com/citations?user=OUw2Rw0AAAAJ&amp;hl=en&amp;view_op=view_citation&amp;citation_for_view=OUw2Rw0AAAAJ:d1gkVwhDpl0C">Intent Detection for code-mix utterances in task oriented dialogue systems</a></h3>
+            <p class="authors"><b>Pratik Jayarao</b>, Aman Srivastava</p>
+            <p class="summary">We compared ways to represent requests in English, Hindi, or a mix of both when predicting a speaker’s intent.</p>
+          </div>
+        </li>
+        <li class="entry">
+          <div>
+            <h3><a href="https://scholar.google.com/citations?user=OUw2Rw0AAAAJ&amp;hl=en&amp;view_op=view_citation&amp;citation_for_view=OUw2Rw0AAAAJ:roLk4NBRz8UC">Learning to Detect UI Principle Violations via Reinforcement Learning</a></h3>
+            <p class="authors">Nishi Mehta, Swathi Alse, Himani Kumavat, Yue Yu, <b>Pratik Jayarao</b></p>
+            <p class="summary">We trained a vision-language model to inspect generated web pages for accessibility barriers, deceptive design patterns, and other interface problems.</p>
+          </div>
+        </li>
+        <li class="entry">
+          <div>
+            <h3><a href="https://scholar.google.com/citations?user=OUw2Rw0AAAAJ&amp;hl=en&amp;view_op=view_citation&amp;citation_for_view=OUw2Rw0AAAAJ:YsMSGLbcyi4C">Code Mixologist : A Practitioner's Guide to Building Code-Mixed LLMs</a></h3>
+            <p class="authors">Himanshu Gupta, <b>Pratik Jayarao</b>, Chaitanya Dwivedi, Neeraj Varshney</p>
+            <p class="summary">We reviewed how researchers collect data, train models, and evaluate responses when speakers switch languages within a conversation.</p>
+          </div>
+        </li>
+      </ul>
+      <p class="contribution">I also contributed to the benchmark described in <a href="https://scholar.google.com/citations?user=OUw2Rw0AAAAJ&amp;hl=en&amp;view_op=view_citation&amp;citation_for_view=OUw2Rw0AAAAJ:Se3iqnhoufwC">Formal Conjectures: An Open and Evolving Benchmark for Verified Discovery in Mathematics</a>.</p>
+    </section>
+    <section id="patents" aria-labelledby="patents-heading">
+      <div class="section-head"><h2 id="patents-heading">Patents</h2></div>
+      <article class="patent">
+        <h3>Methods and apparatus for natural language understanding in conversational systems using machine learning processes</h3>
+        <p class="authors"><b>Pratik Sridatt Jayarao</b>, Arpit Sharma, Deepa Mohan · Walmart Apollo, LLC</p>
+        <p class="summary">We combined representations learned from retail text with grammatical dependencies to identify what a shopper wants and which items they mean.</p>
+        <ul class="grants">
+          <li><a href="https://patents.google.com/patent/US11960842B2/en">US 11,960,842 B2</a> · Original grant</li>
+          <li><a href="https://patents.google.com/patent/US12462104B2/en">US 12,462,104 B2</a> · Continuation grant</li>
+        </ul>
+      </article>
+    </section>
+  </main>
+  <footer class="wrap note"><span>Pratik Jayarao</span><a href="#top">Back to top</a></footer>
+</body>
+</html>
