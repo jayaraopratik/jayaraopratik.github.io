@@ -97,8 +97,14 @@
       .history { display: block; padding-bottom: 2.25rem; }
       .schools { margin-top: 1.25rem; }
     }
-    @media (max-width: 26rem) {
+    @media (max-width: 30rem) {
       .identity span { display: none; }
+      .masthead, nav { gap: .5rem; }
+    }
+    @media (max-width: 22rem) {
+      .masthead { flex-wrap: wrap; padding-block: .65rem; gap: .2rem; }
+      .identity span { display: inline; }
+      .masthead nav { width: 100%; justify-content: space-between; flex-wrap: wrap; }
     }
   </style>
 </head>
@@ -106,7 +112,7 @@
   <a class="skip" href="#main">Skip to content</a>
   <header class="wrap masthead">
     <a class="identity" href="#top" aria-label="Pratik Jayarao, home"><img src="pratik-avatar.png" alt=""><span>Pratik Jayarao</span></a>
-    <nav aria-label="On this page"><a href="#background">Background</a><a href="#publications">Publications</a><a href="#patents">Patents</a></nav>
+    <nav aria-label="Main navigation"><a href="#background">Background</a><a href="#publications">Publications</a><a href="#patents">Patents</a><a href="/blogs/">Blogs</a></nav>
   </header>
   <main id="main" class="wrap">
     <div class="hero">
