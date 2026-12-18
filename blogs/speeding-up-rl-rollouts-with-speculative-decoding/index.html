@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Speeding up RL rollouts with speculative decoding | Pratik Jayarao</title><meta name="description" content="I compared frozen and trainable draft heads on MiMo, traced a rollout bottleneck at larger batches, and measured the full-step speedup on GLM-4.5-Air."><meta name="author" content="Pratik Jayarao">
+<style>:root {color-scheme: light; --paper:#fcfcfa; --ink:#202326; --sub:#53595e; --line:#d6d8d9; --blue:#373da0; --serif:Georgia, 'Times New Roman', serif; --sans:-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif}
+* {box-sizing:border-box}
+html {scroll-padding-top:1.5rem}
+body {max-width:68rem; margin:0 auto; padding:0 clamp(1.25rem,5vw,4rem); background:var(--paper); color:var(--ink); font:1rem/1.55 var(--sans)}
+a {color:var(--blue); text-underline-offset:.19em; text-decoration-thickness:1px}
+a:hover {text-decoration-thickness:2px}
+a:focus-visible {outline:2px solid var(--blue); outline-offset:4px}
+.skip {position:absolute; top:-5rem; background:white; padding:.5rem}
+.skip:focus {top:.5rem}
+.mast {min-height:4.8rem; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--line); font-size:.94rem}
+.mast span {color:var(--sub)}
+.identity {display:inline-flex; align-items:center; gap:.62rem; color:var(--ink); font-weight:600; text-decoration:none}
+.identity:hover {text-decoration:underline}
+.identity img {border-radius:50%}
+.opening {padding:clamp(2.5rem,6vw,5rem) 0 clamp(1.7rem,3.5vw,2.8rem)}
+h1,h2 {font-family:var(--serif); font-weight:400; text-wrap:balance}
+h1 {max-width:21ch; margin:0; font-size:clamp(2.5rem,5.4vw,4.6rem); line-height:1.045; letter-spacing:-.047em}
+.opening p {margin:1.15rem 0 0; font-size:.98rem; color:var(--sub)}
+.layout {display:grid; grid-template-columns:minmax(0, 40rem) minmax(9rem,1fr); gap:clamp(2rem,7vw,6rem); align-items:start; margin-bottom:5rem}
+.prose {font-size:1.11rem; line-height:1.72; overflow-wrap:break-word}
+.prose p {margin:0 0 1.15em}
+.prose h2 {margin:1.45em 0 .5em; font-size:clamp(1.72rem,3.3vw,2.24rem); line-height:1.15; letter-spacing:-.03em}
+.prose h2:first-child {margin-top:0}
+.prose strong {font-weight:650}
+.cite {vertical-align:.18em; font-size:.74em; text-decoration:none; white-space:nowrap}
+.cite:hover {text-decoration:underline}
+aside {position:sticky; top:2rem; border-left:1px solid var(--line); padding-left:1rem; font-size:.84rem; line-height:1.4}
+nav p {margin:0 0 .8rem; font-weight:650}
+nav a {display:block; color:var(--sub); text-decoration:none; margin:.65rem 0}
+nav a:hover {color:var(--blue); text-decoration:underline}
+#references {border-top:1px solid var(--line); padding-top:1.1em}
+ol {padding-left:1.7rem; font-size:.94rem; line-height:1.55}
+li {margin:.66rem 0; padding-left:.2rem}
+li::marker {color:var(--sub); font-variant-numeric:tabular-nums}
+li:target {background:#ededfa; border-radius:3px}
+.scholar {font-size:.84em; white-space:nowrap; color:var(--sub)}
+@media(max-width:780px) {.layout {display:block} aside {display:none} .prose {max-width:39rem; font-size:1.05rem} .mast {min-height:4rem}}
+@media print {body {padding:0; max-width:none; background:white} .mast, aside, .skip, .scholar {display:none} .layout {display:block} .opening {padding:0 0 1.4rem} h1 {font-size:30pt} h2 {break-after:avoid} .prose {font-size:11pt; line-height:1.4} a {color:inherit}}
+.prose table {width:100%; border-collapse:collapse; margin:1.25rem 0 1.5rem; font-size:.94em; font-variant-numeric:tabular-nums; line-height:1.45}
+.prose th,.prose td {padding:.58rem .65rem; border-bottom:1px solid var(--line); text-align:left; vertical-align:top}
+.prose th {font-weight:600; background:#f0f1f1}
+.prose td:not(:first-child),.prose th:not(:first-child) {text-align:right}
+.prose tbody tr:last-child td {border-bottom-color:#b3b6b8}
+.mobile-contents {display:none}
+@media(max-width:780px) {
+  .mobile-contents {display:block; border-block:1px solid var(--line); margin:0 0 1.5rem; padding:.55rem .1rem; color:var(--sub); font-size:.88rem}
+  .mobile-contents summary {cursor:pointer; width:fit-content; color:var(--blue)}
+  .mobile-contents summary:focus-visible {outline:2px solid var(--blue); outline-offset:3px}
+  .mobile-contents nav {padding-left:.95rem}
+  .prose th,.prose td {padding:.48rem .4rem}
+}
+@media print {.mobile-contents {display:none}}
+
+.prose figure {margin:1.5rem 0 1.65rem; border-block:1px solid var(--line); padding:.8rem 0 .9rem}
+.prose figure img {display:block; width:100%; height:auto; max-width:37rem; margin:0 auto}
+.prose figcaption {color:var(--sub); line-height:1.5; font-size:.875rem; margin:.75rem 0 0}
+.prose li a {overflow-wrap:anywhere}
+@media(max-width:420px){.prose table{font-size:.84rem;line-height:1.35}.prose table th,.prose table td{padding:.5rem .21rem}}
+@media print {figure {break-inside:avoid} .prose figure img {max-width:30rem}}
+</style></head><body>
+<a class="skip" href="#article">Skip to article</a>
+<header class="mast"><a class="identity" href="https://jayaraopratik.github.io/"><img width="32" height="32" alt="" src="/pratik-avatar.png">Pratik Jayarao</a><a href="/blogs/">Blogs</a></header>
+<main id="article"><article><header class="opening"><h1>Speeding up RL rollouts with speculative decoding</h1><p>Pratik Jayarao</p></header>
+<details class="mobile-contents"><summary>On this page</summary><nav aria-label="Article sections"><a href="#how-a-draft-head-saves-a-model-pass">How a draft head saves a model pass</a><a href="#mimo-with-a-frozen-or-trainable-draft-head">MiMo with a frozen or trainable draft head</a><a href="#the-speedup-disappeared-at-rollouts">The speedup disappeared at 2,048 rollouts</a><a href="#scaling-mimo-to-and-rollouts">Scaling MiMo to 4,096 and 8,192 rollouts</a><a href="#glm-air-on-a-multi-node-rollout">GLM-Air on a multi-node rollout</a><a href="#references">References</a></nav></details>
+<div class="layout"><div class="prose"><p>A small draft head cut almost 19 seconds from the time MiMo took to generate a batch of math solutions, on average. When I increased the batch from 256 to 2,048 responses, that gain disappeared. Generation actually took three seconds longer than ordinary decoding. The draft head was only part of the explanation. The two runs were letting very different numbers of requests onto the GPU at once.</p>
+<p>I started with MiMo to see what happens when the draft head stays frozen as the policy learns, and what changes when the head learns alongside it. I then tried the same approach to generation on GLM-4.5-Air. I timed both generation and the complete reinforcement learning step. On GLM-Air, rollout was about <strong>1.8× faster</strong>. On the first measured step, that gave me a <strong>1.27× end-to-end speedup</strong>. The MiMo runs explain why those two numbers can be quite different.</p>
+<h2 id="how-a-draft-head-saves-a-model-pass">How a draft head saves a model pass</h2>
+<p>In reinforcement learning (RL), a <em>rollout</em> starts with a prompt and ends with a sampled response. The response receives a reward, and the model that generated it, the <em>actor</em>, gets updated. Many math problems can be in flight together, but an ordinary decoder still writes each individual solution one token at a time.</p>
+<p>With speculative decoding, a cheaper drafter proposes a short continuation and the full model checks several proposed tokens in one pass. Suppose the first two tokens are accepted and the third is rejected. The decoder can keep the first two, correct the third, and start drafting again from there. Those first two tokens advanced the solution without each requiring its own full-model pass. <a class="cite" href="#ref-1" aria-label="Reference 1">[1]</a></p>
+<p>I used a <strong>multi-token prediction (MTP) head</strong> as the drafter with EAGLE speculative decoding in slime. Once RL begins, the actor changes after every update. A frozen head keeps its original weights. A trainable head gets an additional prediction loss on the tokens generated during training. It costs more to update, but if the actor accepts more of its proposals later, it can recover that time during rollout. ReSpec <a class="cite" href="#ref-2" aria-label="Reference 2">[2]</a> identifies this changing relationship between the actor and drafter as one of the challenges in using speculative decoding for RL.</p>
+<h2 id="mimo-with-a-frozen-or-trainable-draft-head">MiMo with a frozen or trainable draft head</h2>
+<p>I started with 32 prompts from DAPO-Math-17k and sampled eight solutions per prompt, giving 256 rollouts per step. I trained MiMo with group relative policy optimization (GRPO) in three configurations. In the <strong>standard</strong> run, MiMo generated every token itself. In the <strong>frozen</strong> run, it verified tokens proposed by a fixed head. In the <strong>trainable</strong> run, it verified proposals the same way and updated the head during training. These were three separate runs. The actor continued learning in all three.</p>
+<p>The clearest difference appeared in <strong>acceptance</strong>, the fraction of draft proposals the verifier accepted. On training rollouts, both heads started near 43%. The trainable head climbed to around 53%, while the frozen head stayed in the low to mid 40s. On held-out math prompts, both started around 26%. The trainable head reached roughly 39% over its recorded trace, while the frozen head remained below 28%. That held-out comparison matters because it shows the change in acceptance carried beyond the prompts used for the update.</p>
+<figure><img src="figures/mimo-acceptance.png" alt="MiMo draft acceptance during training and on held-out prompts. Acceptance rises more with the trainable head in both panels."><figcaption>Figure 1. Frozen and trainable MiMo heads. The curves were read from the original plots. Training values are averaged in five-step bins for readability. Each line ends with its last recorded observation.</figcaption></figure>
+<p>The frozen head was already useful. It cut mean rollout time from <strong>84.6 to 73.3 seconds</strong>. Training the head brought that down to <strong>65.8 seconds</strong>, about 22% less generation time than standard decoding. The actor update moved in the opposite direction. It took 32.1 seconds under standard decoding, 33.4 with the frozen head, and 36.3 with the trainable head. Moving from frozen to trainable saved another <strong>7.5 seconds in generation</strong> and cost <strong>2.9 seconds in the update</strong>. On those two measured phases together, training the head paid for itself.</p>
+<figure><img src="figures/mimo-timings.png" alt="Mean generation times for standard, frozen and trainable MiMo runs were 84.6, 73.3 and 65.8 seconds. Actor training took 32.1, 33.4 and 36.3 seconds respectively."><figcaption>Figure 2. Generation and actor training use the same time scale. Lower is better in both panels.</figcaption></figure>
+<p>Acceptance measures whether the drafter can anticipate the actor. It says little by itself about whether the actor solves more math problems. The average training rewards were <strong>0.61, 0.62, and 0.61</strong> for standard, frozen, and trainable decoding. Mean response lengths were also close at 5,614, 5,485, and 5,664 tokens. The trainable run generated the longest responses on average and still finished rollout fastest. Shorter answers alone could not account for its timing advantage.</p>
+<figure><img src="figures/mimo-evaluation.png" alt="AIME scores for all three MiMo runs fluctuate as training proceeds, with no consistent leader over their shared evaluation steps."><figcaption>Figure 3. Approximate AIME scores read from the evaluation plot. The runs have different lengths, so the meaningful comparisons are at steps where both runs have an evaluation.</figcaption></figure>
+<p>There was no consistent winner on held-out AIME accuracy. There was a difference worth flagging in the training traces, though. The frozen run developed higher entropy and a larger gap between the token log probabilities recorded during rollout and those recomputed in training. The trainable head tracked the standard run more closely on both measures. The standard and trainable runs each had a restart, so these traces leave the cause of the gap unresolved.</p>
+<h2 id="the-speedup-disappeared-at-rollouts">The speedup disappeared at 2,048 rollouts</h2>
+<p>I then increased one node’s workload to 128 prompts with 16 responses each. Over 77 overlapping steps, standard generation took <strong>346.3 seconds</strong> per batch. With a trainable head starting from scratch, it took <strong>349.3 seconds</strong>. Actor training was also more expensive, and the full step ended up <strong>4.2% slower</strong>. With eight times as many responses per batch, the technique that had worked at 256 rollouts was now costing time on both sides of the step.</p>
+<p>The clue was in the number of requests actually running. At 256 rollouts, the speculative runs peaked at 40 to 42 concurrent requests. In this setup the serving engine capped speculative decoding at 48, which had been enough for the smaller workload. At 2,048 rollouts, the speculative run repeatedly hit 48 while standard decoding reached <strong>289</strong>. A speculative worker could advance an individual answer faster while leaving many more answers waiting their turn.</p>
+<p>I changed two things for the second run. I raised the speculative request limit to <strong>256</strong> and warm-started the head from the preceding run, so it began with predictions it had already learned to make. Mean concurrency rose from 41 to 116 requests. Over the same 77-step comparison window, rollout fell to <strong>259.3 seconds</strong>, about <strong>25% less time</strong> than standard decoding. The two changes were made together, so this comparison cannot assign a separate share of the gain to each.</p>
+<figure><img src="figures/mimo-concurrency.png" alt="At 2,048 MiMo rollouts, the capped run stays close to the baseline, while the warm-started run with a higher request limit saves 22 to 27 percent across the seven complete ten-step groups shown."><figcaption>Figure 4. Each point is the reported percentage of rollout time saved against standard decoding for that group of ten steps. Values below zero mean the speculative run took longer. The 77-step means in the text also include the final partial group.</figcaption></figure>
+<p>The warm-started run still spent <strong>258.6 seconds</strong> training the actor, up from 241.2. Generating the batch saved 87 seconds, easily covering the extra 17.4 seconds of training. The full step dropped from <strong>587.5 to 517.9 seconds</strong>, an 11.8% reduction.</p>
+<h2 id="scaling-mimo-to-and-rollouts">Scaling MiMo to 4,096 and 8,192 rollouts</h2>
+<p>At 4,096 rollouts I compared two request limits using the warm-started head. Raising the limit from 256 to 512 nearly doubled the observed peak concurrency, from 256 to 505. Mean concurrency only moved from 138 to 146. The higher peak bought no additional speed in these runs. Rollout averaged <strong>606 seconds</strong> with the lower limit and <strong>614 seconds</strong> with the higher one, against <strong>795.4 seconds</strong> for standard decoding. I kept the 256-request limit for the 8,192-rollout comparison.</p>
+<figure><img src="figures/mimo-scale.png" alt="MiMo rollout time fell by 25.1, 23.8 and 24.9 percent at 2,048, 4,096 and 8,192 rollouts. Full-step time fell by 11.8, 11.3 and 11.8 percent."><figcaption>Figure 5. Warm-started MiMo head with a 256-request limit, relative to standard decoding at each batch size. Bars show reductions in elapsed time.</figcaption></figure>
+<table>
+<thead>
+<tr>
+<th>Rollouts</th>
+<th align="right">Standard</th>
+<th align="right">Warm start</th>
+<th align="right">Matched steps</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>2,048</td>
+<td align="right">346.3 s</td>
+<td align="right">259.3 s</td>
+<td align="right">77</td>
+</tr>
+<tr>
+<td>4,096</td>
+<td align="right">795.4 s</td>
+<td align="right">606.0 s</td>
+<td align="right">12</td>
+</tr>
+<tr>
+<td>8,192</td>
+<td align="right">1,562.5 s</td>
+<td align="right">1,172.5 s</td>
+<td align="right">4</td>
+</tr>
+</tbody></table>
+<p>At 8,192 rollouts, the generation phase saved about <strong>390 seconds</strong>. The full step went from 2,624.7 to 2,315.9 seconds across the three complete steps available for that comparison. Getting roughly a quarter of rollout time back at each scale was encouraging. The largest batch also had the shortest observation window. Four matched rollouts give a much narrower view of a training run than the 77-step comparison at 2,048.</p>
+<h2 id="glm-air-on-a-multi-node-rollout">GLM-Air on a multi-node rollout</h2>
+<p>For GLM-4.5-Air, I used the trained MTP head supplied with the public checkpoint. I compared standard decoding against speculative decoding with continued head training. Each step sampled eight answers for each of 128 math prompts, giving <strong>1,024 rollouts</strong> across 32 H200 GPUs. This was a two-configuration timing comparison. The frozen-head results above belong to MiMo.</p>
+<p>On the first measured step, standard generation took <strong>611.8 seconds</strong> and speculative generation took <strong>341.0</strong>. On the second, the times were <strong>578.0 and 319.4 seconds</strong>. I also checked generated tokens per GPU per second because a batch of short solutions can finish early even if the decoder has not become any faster. On both steps, token throughput increased by about the same factor as rollout speed.</p>
+<figure><img src="figures/rollout-throughput.png" alt="Standard and speculative GLM-Air throughput in tokens per GPU per second. Step one: 619.6 and 1,108.5. Step two: 665.2 and 1,208.6."><figcaption>Figure 6. GLM-Air generation throughput. Both measured steps show about a 1.8× gain.</figcaption></figure>
+<p>The verifier accepted <strong>70.8%</strong> of draft proposals on the first step and <strong>70.4%</strong> on the second. The engine reported a mean acceptance length of <strong>2.82</strong> across the two. The proposals were useful enough to reduce full-model passes, but drafting, checking, and correcting them still took time. The measured throughput accounts for all three.</p>
+<figure><img src="figures/step-time.png" alt="GLM-Air’s first complete step took 19.2 minutes with standard decoding and 15.1 with speculation. Generation fell from 10.2 to 5.7 minutes."><figcaption>Figure 7. GLM-Air wall time for the first step. “Other” is total step time minus the reported rollout and training times.</figcaption></figure>
+<p>On that first step, the actor update took <strong>505.4 seconds</strong> with the head training, compared with <strong>485.8</strong> for standard decoding. Generation saved <strong>270.8 seconds</strong>. After the extra 19.6 seconds of training and 4.0 seconds of other work, the full step fell from <strong>1,152.2 to 905.0 seconds</strong>. That is <strong>247.2 seconds saved</strong>, or about <strong>21% less wall time</strong>.</p>
+<p>The result I would have missed by watching acceptance alone was the stalled MiMo run. A drafter can make useful predictions while the serving engine leaves hundreds of responses queued. The result I would have missed by watching rollout alone was the cost of updating the head. On MiMo I could see that cost earn its way back over repeated steps. On GLM-Air the first complete accounting showed just over four minutes recovered, even after paying for the update.</p>
+<h2 id="references">References</h2>
+<ol>
+<li id="ref-1"><a href="https://arxiv.org/abs/2211.17192">Fast Inference from Transformers via Speculative Decoding</a> · <a href="https://scholar.google.com/scholar?q=%22Fast+Inference+from+Transformers+via+Speculative+Decoding%22" class="scholar">Google Scholar</a></li>
+<li id="ref-2"><a href="https://arxiv.org/abs/2510.26475">ReSpec: Towards Optimizing Speculative Decoding in Reinforcement Learning Systems</a> · <a href="https://scholar.google.com/scholar?q=%22ReSpec%3A+Towards+Optimizing+Speculative+Decoding+in+Reinforcement+Learning+Systems%22" class="scholar">Google Scholar</a></li>
+</ol>
+</div><aside><nav aria-label="On this page"><p>On this page</p><a href="#how-a-draft-head-saves-a-model-pass">How a draft head saves a model pass</a><a href="#mimo-with-a-frozen-or-trainable-draft-head">MiMo with a frozen or trainable draft head</a><a href="#the-speedup-disappeared-at-rollouts">The speedup disappeared at 2,048 rollouts</a><a href="#scaling-mimo-to-and-rollouts">Scaling MiMo to 4,096 and 8,192 rollouts</a><a href="#glm-air-on-a-multi-node-rollout">GLM-Air on a multi-node rollout</a><a href="#references">References</a></nav></aside></div></article></main>
+</body></html>
