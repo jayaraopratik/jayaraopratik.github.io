@@ -20,8 +20,9 @@
     main { padding: clamp(2.4rem, 6vw, 4.5rem) 0; }
     h1, h2 { font-family: Georgia, 'Times New Roman', serif; font-weight: 400; line-height: 1.13; }
     h1 { margin: 0 0 2rem; font-size: clamp(2.7rem, 5vw, 4rem); letter-spacing: -.045em; }
-    h2 { margin: 0 0 .65rem; font-size: clamp(1.55rem, 3.2vw, 2.15rem); letter-spacing: -.025em; }
+    h2 { margin: 0 0 .35rem; font-size: clamp(1.55rem, 3.2vw, 2.15rem); letter-spacing: -.025em; }
     article { border-top: 1px solid #d6d8d9; padding: 1.6rem 0; }
+    article time { display: block; margin: 0 0 .65rem; font-size: .9rem; color: #53595e; }
     p { margin: 0; max-width: 62ch; color: #53595e; }
   </style>
 </head>
@@ -31,10 +32,12 @@
     <h1>Blogs</h1>
     <article>
       <h2><a href="/blogs/recursive-self-improvement/">Recursive Self-Improvement in AI Research Agents</a></h2>
+      <time datetime="2026-12-10">10th December 2026</time>
       <p>An AI research agent can find a better solution by running more experiments. A stronger claim is that experience makes the agent better at designing its next experiment.</p>
     </article>
     <article>
       <h2><a href="/blogs/speeding-up-rl-rollouts-with-speculative-decoding/">Speeding up RL rollouts with speculative decoding</a></h2>
+      <time datetime="2026-12-25">25th December 2026</time>
       <p>I compared frozen and trainable draft heads on MiMo, traced a rollout bottleneck at larger batches, and measured the full-step speedup on GLM-4.5-Air.</p>
     </article>
   </main>
