@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checkpoint averaging during constant-learning-rate pre-training | Pratik Jayarao</title><meta name="description" content="An empirical study of Stochastic Weight Averaging and Exponential Moving Average during the constant-learning-rate stage of language model pre-training, examining window size, checkpoint spacing, and decay factors."><meta name="author" content="Pratik Jayarao">
+<style>:root {color-scheme: light; --paper:#fcfcfa; --ink:#202326; --sub:#53595e; --line:#d6d8d9; --blue:#373da0; --serif:Georgia, 'Times New Roman', serif; --sans:-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif}
+* {box-sizing:border-box}
+html {scroll-padding-top:1.5rem}
+body {max-width:68rem; margin:0 auto; padding:0 clamp(1.25rem,5vw,4rem); background:var(--paper); color:var(--ink); font:1rem/1.55 var(--sans)}
+a {color:var(--blue); text-underline-offset:.19em; text-decoration-thickness:1px}
+a:hover {text-decoration-thickness:2px}
+a:focus-visible {outline:2px solid var(--blue); outline-offset:4px}
+.skip {position:absolute; top:-5rem; background:white; padding:.5rem}
+.skip:focus {top:.5rem}
+.mast {min-height:4.8rem; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--line); font-size:.94rem}
+.mast span {color:var(--sub)}
+.identity {display:inline-flex; align-items:center; gap:.62rem; color:var(--ink); font-weight:600; text-decoration:none}
+.identity:hover {text-decoration:underline}
+.identity img {border-radius:50%}
+.opening {padding:clamp(2.5rem,6vw,5rem) 0 clamp(1.7rem,3.5vw,2.8rem)}
+h1,h2 {font-family:var(--serif); font-weight:400; text-wrap:balance}
+h1 {max-width:21ch; margin:0; font-size:clamp(2.5rem,5.4vw,4.6rem); line-height:1.045; letter-spacing:-.047em}
+.opening p {margin:1.15rem 0 0; font-size:.98rem; color:var(--sub)}
+.layout {display:grid; grid-template-columns:minmax(0, 40rem) minmax(9rem,1fr); gap:clamp(2rem,7vw,6rem); align-items:start; margin-bottom:5rem}
+.prose {font-size:1.11rem; line-height:1.72; overflow-wrap:break-word}
+.prose p {margin:0 0 1.15em}
+.prose h2 {margin:1.45em 0 .5em; font-size:clamp(1.72rem,3.3vw,2.24rem); line-height:1.15; letter-spacing:-.03em}
+.prose h2:first-child {margin-top:0}
+.prose strong {font-weight:650}
+.cite {vertical-align:.18em; font-size:.74em; text-decoration:none; white-space:nowrap}
+.cite:hover {text-decoration:underline}
+aside {position:sticky; top:2rem; border-left:1px solid var(--line); padding-left:1rem; font-size:.84rem; line-height:1.4}
+nav p {margin:0 0 .8rem; font-weight:650}
+nav a {display:block; color:var(--sub); text-decoration:none; margin:.65rem 0}
+nav a:hover {color:var(--blue); text-decoration:underline}
+#references {border-top:1px solid var(--line); padding-top:1.1em}
+ol {padding-left:1.7rem; font-size:.94rem; line-height:1.55}
+li {margin:.66rem 0; padding-left:.2rem}
+li::marker {color:var(--sub); font-variant-numeric:tabular-nums}
+li:target {background:#ededfa; border-radius:3px}
+.scholar {font-size:.84em; white-space:nowrap; color:var(--sub)}
+@media(max-width:780px) {.layout {display:block} aside {display:none} .prose {max-width:39rem; font-size:1.05rem} .mast {min-height:4rem}}
+@media print {body {padding:0; max-width:none; background:white} .mast, aside, .skip, .scholar {display:none} .layout {display:block} .opening {padding:0 0 1.4rem} h1 {font-size:30pt} h2 {break-after:avoid} .prose {font-size:11pt; line-height:1.4} a {color:inherit}}
+.prose table {width:100%; border-collapse:collapse; margin:1.25rem 0 1.5rem; font-size:.94em; font-variant-numeric:tabular-nums; line-height:1.45}
+.prose th,.prose td {padding:.58rem .65rem; border-bottom:1px solid var(--line); text-align:left; vertical-align:top}
+.prose th {font-weight:600; background:#f0f1f1}
+.prose td:not(:first-child),.prose th:not(:first-child) {text-align:right}
+.prose tbody tr:last-child td {border-bottom-color:#b3b6b8}
+.mobile-contents {display:none}
+@media(max-width:780px) {
+  .mobile-contents {display:block; border-block:1px solid var(--line); margin:0 0 1.5rem; padding:.55rem .1rem; color:var(--sub); font-size:.88rem}
+  .mobile-contents summary {cursor:pointer; width:fit-content; color:var(--blue)}
+  .mobile-contents summary:focus-visible {outline:2px solid var(--blue); outline-offset:3px}
+  .mobile-contents nav {padding-left:.95rem}
+  .prose th,.prose td {padding:.48rem .4rem}
+}
+@media print {.mobile-contents {display:none}}
+
+.prose figure {margin:1.5rem 0 1.65rem; border-block:1px solid var(--line); padding:.8rem 0 .9rem}
+.prose figure img {display:block; width:100%; height:auto; max-width:37rem; margin:0 auto}
+.prose figcaption {color:var(--sub); line-height:1.5; font-size:.875rem; margin:.75rem 0 0}
+.prose li a {overflow-wrap:anywhere}
+@media(max-width:420px){.prose table{font-size:.84rem;line-height:1.35}.prose table th,.prose table td{padding:.5rem .21rem}}
+@media print {figure {break-inside:avoid} .prose figure img {max-width:30rem}}
+</style></head><body>
+<a class="skip" href="#article">Skip to article</a>
+<header class="mast"><a class="identity" href="https://jayaraopratik.github.io/"><img width="32" height="32" alt="" src="/pratik-avatar.png">Pratik Jayarao</a><a href="/blogs/">Blogs</a></header>
+<main id="article"><article><header class="opening"><h1>Checkpoint averaging during constant-learning-rate pre-training</h1><p>Pratik Jayarao · <time datetime="2026-12-27">27th December 2026</time></p></header>
+<details class="mobile-contents"><summary>On this page</summary><nav aria-label="Article sections"><a href="#experimental-setup">Experimental setup</a><a href="#window-size-and-saturation">Window size and saturation</a><a href="#checkpoint-density-versus-token-span">Checkpoint density versus token span</a><a href="#uniform-averaging-versus-exponential-decay">Uniform averaging versus exponential decay</a><a href="#summary-of-findings">Summary of findings</a><a href="#references">References</a></nav></details>
+<div class="layout"><div class="prose"><p>Under a warmup-stable-decay (WSD) learning-rate schedule <a class="cite" href="#ref-1" aria-label="Reference 1">[1]</a>, pre-training spends most of its compute budget at a fixed peak learning rate before a final decay phase. While the learning rate remains high, individual checkpoints oscillate around the optimization basin, leaving raw evaluation scores noisy and several points below what the same trajectory can reach after learning-rate decay.</p>
+<p>Averaging weights across consecutive checkpoints along that constant-learning-rate trajectory recovers a large share of those gains with zero additional training compute <a class="cite" href="#ref-2" aria-label="Reference 2">[2]</a><a class="cite" href="#ref-3" aria-label="Reference 3">[3]</a><a class="cite" href="#ref-4" aria-label="Reference 4">[4]</a>. This study evaluates checkpoint merging recipes during the stable stage of pre-training a small dense language model, isolating three design choices: the number of checkpoints merged, the step interval between saved checkpoints, and the choice between uniform Stochastic Weight Averaging (SWA) and Exponential Moving Average (EMA).</p>
+<h2 id="experimental-setup">Experimental setup</h2>
+<p>Starting from a checkpoint three trillion tokens into the constant-learning-rate stable stage, training continues on the same pre-training mixture for approximately <strong>45 billion additional tokens</strong> using a batch size of 1,024 sequences and a 4,096-token context length (roughly 0.42 billion tokens per 100 steps). Checkpoints are saved every 100 steps across the run.</p>
+<p>Merging strategies are compared across five public benchmarks spanning knowledge, reasoning, mathematics, and language modeling: <strong>MMLU</strong>, <strong>BBH (few-shot CoT)</strong>, <strong>GSM8K (CoT)</strong>, <strong>Minerva Math</strong>, and <strong>word perplexity</strong>. Every merged checkpoint is evaluated against the unmerged baseline (window size 1), which scores <strong>40.29%</strong> on MMLU, <strong>29.70%</strong> on BBH, <strong>9.78%</strong> on GSM8K, <strong>1.90%</strong> on Minerva Math, and <strong>16.22</strong> in word perplexity.</p>
+<h2 id="window-size-and-saturation">Window size and saturation</h2>
+<p>The first sweep applies SWA at the finest sampling resolution—every 100 steps—while expanding the averaging window from 3 to 110 consecutive checkpoints (spanning roughly 0.8B to 46B tokens). Most of the improvement arrives immediately: averaging just <strong>3 checkpoints</strong> lifts MMLU by <strong>+1.90 percentage points</strong> (40.29% to 42.19%), more than doubles Minerva Math (1.90% to 4.16%), and cuts word perplexity by more than a full point (16.22 to 15.13).</p>
+<p>Extending the window continues to improve all benchmarks up to roughly <strong>40 to 50 checkpoints</strong>. At 50 checkpoints, MMLU reaches <strong>43.98%</strong> (+3.68 pp), BBH peaks at <strong>32.36%</strong> (+2.66 pp), and GSM8K reaches <strong>11.30%</strong> (+1.52 pp). Beyond 50 checkpoints, downstream benchmark accuracy saturates: MMLU peaks at <strong>44.00%</strong> at 70 checkpoints before edging down to 43.85% at 110 checkpoints, while BBH settles near 31.7% to 31.9%. Word perplexity behaves differently, falling monotonically across the entire range to <strong>14.30</strong> at 110 checkpoints.</p>
+<figure><img src="figures/swa-window-scaling.png" alt="Two-panel line chart showing SWA at 100-step spacing as window size grows from 1 to 110 checkpoints. MMLU rises steeply from 40.29 percent to 43.98 percent at 50 checkpoints and peaks at 44.00 percent at 70 before plateauing, while word perplexity falls monotonically from 16.22 to 14.30."><figcaption>Figure 1. SWA performance at 100-step checkpoint spacing (~0.42B tokens per step interval). Downstream accuracy plateaus around 50–70 checkpoints while word perplexity continues to improve through 110 checkpoints.</figcaption></figure>
+<table>
+<thead>
+<tr>
+<th>SWA window (100-step spacing)</th>
+<th align="right">MMLU</th>
+<th align="right">BBH</th>
+<th align="right">GSM8K</th>
+<th align="right">Minerva Math</th>
+<th align="right">Word perplexity</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1 (unmerged)</td>
+<td align="right">40.29%</td>
+<td align="right">29.70%</td>
+<td align="right">9.78%</td>
+<td align="right">1.90%</td>
+<td align="right">16.22</td>
+</tr>
+<tr>
+<td>3</td>
+<td align="right">42.19%</td>
+<td align="right">30.70%</td>
+<td align="right">8.04%</td>
+<td align="right">4.16%</td>
+<td align="right">15.13</td>
+</tr>
+<tr>
+<td>10</td>
+<td align="right">43.19%</td>
+<td align="right">31.72%</td>
+<td align="right">11.83%</td>
+<td align="right">4.72%</td>
+<td align="right">14.63</td>
+</tr>
+<tr>
+<td>20</td>
+<td align="right">43.59%</td>
+<td align="right">32.22%</td>
+<td align="right">9.93%</td>
+<td align="right">5.08%</td>
+<td align="right">14.47</td>
+</tr>
+<tr>
+<td>50</td>
+<td align="right">43.98%</td>
+<td align="right">32.36%</td>
+<td align="right">11.30%</td>
+<td align="right">3.98%</td>
+<td align="right">14.34</td>
+</tr>
+<tr>
+<td>70</td>
+<td align="right">44.00%</td>
+<td align="right">31.84%</td>
+<td align="right">11.15%</td>
+<td align="right">4.74%</td>
+<td align="right">14.32</td>
+</tr>
+<tr>
+<td>110</td>
+<td align="right">43.85%</td>
+<td align="right">31.70%</td>
+<td align="right">11.60%</td>
+<td align="right">4.82%</td>
+<td align="right">14.30</td>
+</tr>
+</tbody></table>
+<h2 id="checkpoint-density-versus-token-span">Checkpoint density versus token span</h2>
+<p>Expanding a 100-step window increases two quantities simultaneously: the number of checkpoints averaged and the total token span they cover. To separate those effects, SWA is evaluated at four checkpoint spacings—<strong>100 steps</strong> (~0.42B tokens), <strong>300 steps</strong> (~1.26B tokens), <strong>500 steps</strong> (~2.10B tokens), and <strong>1,000 steps</strong> (~4.19B tokens)—and compared against the total token span covered between the first and last checkpoint in the window.</p>
+<p>Across equal token spans, denser checkpoint sampling consistently produces better MMLU and lower perplexity. Over a span of roughly 12B tokens, averaging 30 checkpoints spaced 100 steps apart reaches <strong>43.81% MMLU</strong> and <strong>14.40 perplexity</strong>, compared with <strong>43.68% / 14.47</strong> for 10 checkpoints at 300-step spacing, <strong>43.45% / 14.52</strong> for 7 checkpoints at 500-step spacing, and <strong>42.91% / 14.78</strong> for 3 checkpoints at 1,000-step spacing. The same ordering holds around 25B to 29B tokens, where 70 checkpoints at 100-step spacing reach 44.00% MMLU and 14.32 perplexity versus 43.46% and 14.47 for 7 checkpoints at 1,000-step spacing.</p>
+<figure><img src="figures/swa-spacing-vs-span.png" alt="Two-panel line chart comparing SWA at 100, 300, 500, and 1000 step spacings against total token span covered in billions of tokens. At equal token spans, finer checkpoint spacing yields higher MMLU and lower word perplexity, with 300-step spacing tracking close to 100-step spacing at spans above 25B tokens."><figcaption>Figure 2. SWA performance plotted against total token span covered across four checkpoint spacings. For a fixed token horizon, averaging more checkpoints improves both MMLU and perplexity.</figcaption></figure>
+<p>At larger spans, however, <strong>300-step spacing</strong> narrows the gap to 100-step spacing considerably: 20 checkpoints at 300-step spacing (~24B-token span) reach <strong>43.94% MMLU</strong> and <strong>14.36 perplexity</strong>, and 40 checkpoints (~49B-token span) reach <strong>43.87% MMLU</strong> and <strong>14.32 perplexity</strong>—within 0.02 perplexity of 110 checkpoints at 100-step spacing at roughly one-third the checkpoint count. On noisier reasoning benchmarks, sparse windows occasionally register higher single-point peaks (such as 33.18% BBH at 5 checkpoints and 12.74% GSM8K at 7 checkpoints under 1,000-step spacing), though their perplexity and MMLU trail denser averages throughout.</p>
+<table>
+<thead>
+<tr>
+<th>Spacing</th>
+<th align="right">Checkpoints</th>
+<th align="right">Token span</th>
+<th align="right">MMLU</th>
+<th align="right">BBH</th>
+<th align="right">GSM8K</th>
+<th align="right">Word perplexity</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>100 steps</td>
+<td align="right">30</td>
+<td align="right">12.2B</td>
+<td align="right">43.81%</td>
+<td align="right">32.05%</td>
+<td align="right">10.16%</td>
+<td align="right">14.40</td>
+</tr>
+<tr>
+<td>300 steps</td>
+<td align="right">10</td>
+<td align="right">11.3B</td>
+<td align="right">43.68%</td>
+<td align="right">31.62%</td>
+<td align="right">10.16%</td>
+<td align="right">14.47</td>
+</tr>
+<tr>
+<td>500 steps</td>
+<td align="right">7</td>
+<td align="right">12.6B</td>
+<td align="right">43.45%</td>
+<td align="right">31.85%</td>
+<td align="right">11.22%</td>
+<td align="right">14.52</td>
+</tr>
+<tr>
+<td>1,000 steps</td>
+<td align="right">3</td>
+<td align="right">8.4B</td>
+<td align="right">42.91%</td>
+<td align="right">31.67%</td>
+<td align="right">10.01%</td>
+<td align="right">14.78</td>
+</tr>
+<tr>
+<td>100 steps</td>
+<td align="right">70</td>
+<td align="right">28.9B</td>
+<td align="right">44.00%</td>
+<td align="right">31.84%</td>
+<td align="right">11.15%</td>
+<td align="right">14.32</td>
+</tr>
+<tr>
+<td>300 steps</td>
+<td align="right">20</td>
+<td align="right">23.9B</td>
+<td align="right">43.94%</td>
+<td align="right">32.01%</td>
+<td align="right">10.77%</td>
+<td align="right">14.36</td>
+</tr>
+<tr>
+<td>1,000 steps</td>
+<td align="right">7</td>
+<td align="right">25.2B</td>
+<td align="right">43.46%</td>
+<td align="right">31.69%</td>
+<td align="right">12.74%</td>
+<td align="right">14.47</td>
+</tr>
+</tbody></table>
+<h2 id="uniform-averaging-versus-exponential-decay">Uniform averaging versus exponential decay</h2>
+<p>Equal-weight averaging (SWA) treats every checkpoint in the window identically. Exponential Moving Average (EMA) instead weights recent checkpoints more heavily according to a decay factor <i>β</i>, tested here at <strong><i>β</i> = 0.9</strong> and <strong><i>β</i> = 0.1</strong> using the same 100-step checkpoint sequence across windows up to 120 checkpoints.</p>
+<p>SWA outperforms both EMA configurations on MMLU and word perplexity across every window size. With <strong><i>β</i> = 0.9</strong>, EMA tracks SWA closely over the first 10 checkpoints (43.12% vs 43.19% MMLU; 14.65 vs 14.63 perplexity) and reaches a peak MMLU of <strong>43.49%</strong> at 20 checkpoints. Beyond 20 checkpoints, however, exponential decay suppresses older weights so strongly that extending the window to 120 checkpoints yields almost no further progress: MMLU fluctuates between 42.94% and 43.46% (roughly 0.5 pp behind SWA), and word perplexity flattens at <strong>14.49 to 14.54</strong> (roughly 0.2 points worse than SWA’s 14.30). The one exception is GSM8K, where EMA (<i>β</i> = 0.9) reaches 12.89% at 50 checkpoints.</p>
+<figure><img src="figures/swa-vs-ema.png" alt="Two-panel line chart comparing SWA, EMA with beta 0.9, and EMA with beta 0.1 across windows from 1 to 120 checkpoints at 100-step spacing. SWA achieves the highest MMLU and lowest word perplexity across the entire range; EMA beta 0.9 plateaus around 20 checkpoints; EMA beta 0.1 remains noisy and close to the unmerged baseline."><figcaption>Figure 3. SWA versus EMA at 100-step checkpoint spacing. Equal-weight averaging outperforms exponential weighting across all window sizes on MMLU and word perplexity.</figcaption></figure>
+<p>With <strong><i>β</i> = 0.1</strong>, weight concentrates almost entirely on the newest checkpoint and the smoothing effect largely disappears. Word perplexity stays between <strong>15.92 and 16.03</strong> across all window sizes—capturing less than one-sixth of SWA’s perplexity reduction—while MMLU oscillates noisily around the unmerged baseline, dropping as low as 35.03% at window 30 and 38.49% at window 70.</p>
+<table>
+<thead>
+<tr>
+<th>Strategy (100-step spacing)</th>
+<th align="right">Window</th>
+<th align="right">MMLU</th>
+<th align="right">BBH</th>
+<th align="right">GSM8K</th>
+<th align="right">Minerva Math</th>
+<th align="right">Word perplexity</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Unmerged baseline</td>
+<td align="right">1</td>
+<td align="right">40.29%</td>
+<td align="right">29.70%</td>
+<td align="right">9.78%</td>
+<td align="right">1.90%</td>
+<td align="right">16.22</td>
+</tr>
+<tr>
+<td>SWA</td>
+<td align="right">50</td>
+<td align="right">43.98%</td>
+<td align="right">32.36%</td>
+<td align="right">11.30%</td>
+<td align="right">3.98%</td>
+<td align="right">14.34</td>
+</tr>
+<tr>
+<td>SWA</td>
+<td align="right">70</td>
+<td align="right">44.00%</td>
+<td align="right">31.84%</td>
+<td align="right">11.15%</td>
+<td align="right">4.74%</td>
+<td align="right">14.32</td>
+</tr>
+<tr>
+<td>SWA</td>
+<td align="right">110</td>
+<td align="right">43.85%</td>
+<td align="right">31.70%</td>
+<td align="right">11.60%</td>
+<td align="right">4.82%</td>
+<td align="right">14.30</td>
+</tr>
+<tr>
+<td>EMA (<i>β</i> = 0.9)</td>
+<td align="right">20</td>
+<td align="right">43.49%</td>
+<td align="right">31.15%</td>
+<td align="right">10.69%</td>
+<td align="right">4.74%</td>
+<td align="right">14.52</td>
+</tr>
+<tr>
+<td>EMA (<i>β</i> = 0.9)</td>
+<td align="right">50</td>
+<td align="right">43.37%</td>
+<td align="right">31.53%</td>
+<td align="right">12.89%</td>
+<td align="right">4.36%</td>
+<td align="right">14.51</td>
+</tr>
+<tr>
+<td>EMA (<i>β</i> = 0.9)</td>
+<td align="right">120</td>
+<td align="right">43.46%</td>
+<td align="right">31.36%</td>
+<td align="right">11.60%</td>
+<td align="right">4.30%</td>
+<td align="right">14.49</td>
+</tr>
+<tr>
+<td>EMA (<i>β</i> = 0.1)</td>
+<td align="right">50</td>
+<td align="right">40.57%</td>
+<td align="right">28.69%</td>
+<td align="right">7.51%</td>
+<td align="right">3.62%</td>
+<td align="right">16.00</td>
+</tr>
+</tbody></table>
+<h2 id="summary-of-findings">Summary of findings</h2>
+<p>Three practical conclusions emerge for checkpoint merging during constant-learning-rate pre-training. First, <strong>uniform SWA outperforms EMA</strong>: equal weights cancel high-learning-rate variance more effectively than exponential decay, which either caps the effective window early (<i>β</i> = 0.9) or fails to smooth oscillations (<i>β</i> = 0.1). Second, <strong>downstream gains saturate around 40 to 50 checkpoints</strong> (roughly 17B to 21B tokens at 100-step spacing), whereas language-modeling perplexity continues to improve across larger windows. Third, <strong>checkpoint count matters alongside token span</strong>: for a fixed token horizon, averaging more densely saved checkpoints yields higher MMLU and lower perplexity, with 100-step to 300-step spacing capturing nearly all of the benefit.</p>
+<h2 id="references">References</h2>
+<ol>
+<li id="ref-1"><a href="https://arxiv.org/abs/2404.06395">MiniCPM: Unveiling the Potential of Small Language Models with Scalable Training Strategies</a> · <a href="https://scholar.google.com/scholar?q=%22MiniCPM%3A+Unveiling+the+Potential+of+Small+Language+Models+with+Scalable+Training+Strategies%22" class="scholar">Google Scholar</a></li>
+<li id="ref-2"><a href="https://arxiv.org/abs/1803.05407">Averaging Weights Leads to Wider Optima and Better Generalization</a> · <a href="https://scholar.google.com/scholar?q=%22Averaging+Weights+Leads+to+Wider+Optima+and+Better+Generalization%22" class="scholar">Google Scholar</a></li>
+<li id="ref-3"><a href="https://arxiv.org/abs/2209.14981">Stop Wasting My Time! Saving Days of ImageNet and BERT Training with Latest Weight Averaging</a> · <a href="https://scholar.google.com/scholar?q=%22Stop+Wasting+My+Time%21+Saving+Days+of+ImageNet+and+BERT+Training+with+Latest+Weight+Averaging%22" class="scholar">Google Scholar</a></li>
+<li id="ref-4"><a href="https://arxiv.org/abs/2306.03241">Early Weight Averaging meets High Learning Rates for LLM Pre-training</a> · <a href="https://scholar.google.com/scholar?q=%22Early+Weight+Averaging+meets+High+Learning+Rates+for+LLM+Pre-training%22" class="scholar">Google Scholar</a></li>
+</ol>
+</div><aside><nav aria-label="On this page"><p>On this page</p><a href="#experimental-setup">Experimental setup</a><a href="#window-size-and-saturation">Window size and saturation</a><a href="#checkpoint-density-versus-token-span">Checkpoint density versus token span</a><a href="#uniform-averaging-versus-exponential-decay">Uniform averaging versus exponential decay</a><a href="#summary-of-findings">Summary of findings</a><a href="#references">References</a></nav></aside></div></article></main>
+</body></html>
